@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포더문 상품설명서 플래너</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #faf9f7;
+    --bg2: #f3f1ec;
+    --bg3: #eae7e0;
+    --text: #2c2a27;
+    --text2: #7a7268;
+    --text3: #b0a89e;
+    --border: #dedad3;
+    --border2: #c9c3b8;
+    --green: #1D9E75;
+    --green-bg: #E1F5EE;
+    --green-text: #085041;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand { font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--text); }
+  .brand span { font-weight: 400; color: var(--text2); margin-left: 8px; font-size: 11px; letter-spacing: 0.06em; }
+
+  .api-area { display: flex; align-items: center; gap: 8px; }
+  .api-status { width: 7px; height: 7px; border-radius: 50%; background: var(--border2); }
+  .api-status.ok { background: var(--green); }
+  .api-label { font-size: 11px; color: var(--text3); }
+  .api-btn { font-size: 11px; padding: 4px 10px; border: 1px solid var(--border2); border-radius: 20px; background: transparent; color: var(--text2); cursor: pointer; }
+  .api-btn:hover { background: var(--bg2); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .input-row { display: flex; gap: 8px; margin-bottom: 28px; }
+  .input-row input {
+    flex: 1;
+    padding: 11px 14px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input-row input:focus { border-color: var(--border2); }
+  .input-row input::placeholder { color: var(--text3); }
+
+  .ai-btn {
+    padding: 11px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--text);
+    border-radius: var(--radius-sm);
+    background: var(--text);
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .ai-btn:hover { opacity: 0.82; }
+  .ai-btn:active { transform: scale(0.98); }
+  .ai-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .progress { height: 2px; background: var(--border); border-radius: 2px; margin-bottom: 28px; overflow: hidden; display: none; }
+  .progress-fill { height: 100%; width: 0%; background: var(--green); border-radius: 2px; transition: width 0.35s ease; }
+
+  .ai-note {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 28px;
+    padding: 10px 14px;
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    line-height: 1.6;
+    display: none;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 11px 16px;
+    background: var(--bg2);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-gray { background: var(--border2); }
+  .dot-green { background: var(--green); }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 11px 16px;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .item:first-child { border-top: none; }
+  .item:hover { background: var(--bg); }
+  .item.fixed-item { cursor: default; }
+  .item.fixed-item:hover { background: transparent; }
+
+  .toggle {
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
+    background: var(--border);
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle.on { background: var(--green); }
+  .toggle.on::after { left: 17px; }
+  .toggle.locked { background: var(--bg3); cursor: not-allowed; }
+  .toggle.locked::after { left: 17px; }
+
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+  .item-desc { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.45; }
+
+  .badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+  .badge-on { background: var(--green-bg); color: var(--green-text); }
+  .badge-off { background: var(--bg2); color: var(--text3); }
+  .badge-fixed { background: var(--bg3); color: var(--text2); }
+  .badge-ai { background: #E6F1FB; color: #0C447C; }
+
+  .result-area {
+    margin-top: 24px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .result-header {
+    padding: 12px 16px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-title { font-size: 12px; font-weight: 600; color: var(--text2); }
+
+  .export-btn {
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--text);
+    border-radius: var(--radius-sm);
+    background: var(--text);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .export-btn:hover { opacity: 0.8; }
+
+  .result-chips {
+    padding: 14px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: var(--bg);
+    font-weight: 500;
+  }
+  .chip.off { opacity: 0.3; text-decoration: line-through; color: var(--text2); }
+
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-bg.show { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 380px;
+    max-width: calc(100vw - 32px);
+  }
+
+  .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .modal p { font-size: 12px; color: var(--text2); margin-bottom: 16px; line-height: 1.6; }
+
+  .modal input {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+    outline: none;
+    font-family: monospace;
+  }
+  .modal input:focus { border-color: var(--border2); }
+
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-cancel { padding: 8px 16px; font-size: 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; cursor: pointer; color: var(--text2); }
+  .modal-save { padding: 8px 16px; font-size: 13px; font-weight: 600; border: 1px solid var(--text); border-radius: var(--radius-sm); background: var(--text); color: #fff; cursor: pointer; }
+
+  .result-output {
+    display: none;
+    margin-top: 24px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .result-output-header {
+    padding: 12px 16px;
+    background: var(--green-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green-text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .copy-btn {
+    padding: 5px 12px;
+    font-size: 11px;
+    border: 1px solid var(--green-text);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--green-text);
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(0,0,0,0.04); }
+
+  .result-output pre {
+    padding: 16px;
+    font-size: 12px;
+    color: var(--text);
+    white-space: pre-wrap;
+    line-height: 1.7;
+    font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  }
+
+  @media (max-width: 600px) {
+    main { padding: 20px 16px 60px; }
+    header { padding: 12px 16px; }
+    .input-row { flex-direction: column; }
+    .ai-btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">FOR THE MOON <span>상품설명서 플래너</span></div>
+  <div class="api-area">
+    <div class="dot api-status" id="api-status"></div>
+    <span class="api-label" id="api-label">API 키 없음</span>
+    <button class="api-btn" onclick="openModal()">설정</button>
+  </div>
+</header>
+
+<main>
+  <div class="section-label">상품 입력</div>
+  <div class="input-row">
+    <input id="product-input" type="text" placeholder="상품명을 입력하세요 — 예: 블라썸 미니고무장갑, 무한흡수 펫타올, 컬러 배변봉투..." />
+    <button class="ai-btn" id="ai-btn" onclick="runAI()">AI 추천</button>
+  </div>
+
+  <div class="progress" id="progress"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="ai-note" id="ai-note"></div>
+
+  <div id="fixed-card" class="card">
+    <div class="card-header">
+      <div class="dot dot-gray"></div>
+      고정 항목 — 모든 설명서에 항상 포함
+    </div>
+    <div id="fixed-items"></div>
+  </div>
+
+  <div id="select-card" class="card">
+    <div class="card-header">
+      <div class="dot dot-green"></div>
+      선택 항목 — 상품에 맞게 켜고 끄기
+    </div>
+    <div id="select-items"></div>
+  </div>
+
+  <div class="result-area">
+    <div class="result-header">
+      <span class="result-title" id="result-title">선택된 항목 0개</span>
+      <button class="export-btn" onclick="generateDraft()">초안 생성</button>
+    </div>
+    <div class="result-chips" id="result-chips"></div>
+  </div>
+
+  <div class="result-output" id="result-output">
+    <div class="result-output-header">
+      <span>생성된 초안</span>
+      <button class="copy-btn" onclick="copyDraft()">복사</button>
+    </div>
+    <pre id="draft-text"></pre>
+  </div>
+</main>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3>Anthropic API 키 설정</h3>
+    <p>AI 추천 기능을 사용하려면 Anthropic API 키가 필요해요.<br>키는 이 브라우저에만 저장되며 외부로 전송되지 않아요.<br><a href="https://console.anthropic.com" target="_blank" style="color:#1D9E75;">console.anthropic.com</a>에서 발급받을 수 있어요.</p>
+    <input id="api-input" type="password" placeholder="sk-ant-..." />
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">취소</button>
+      <button class="modal-save" onclick="saveKey()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIXED = [
+  { id: 'brand', name: '브랜드명 + 슬로건', desc: 'FOR THE MOON / Better Days Together — 상단 고정' },
+  { id: 'prodname', name: '상품명', desc: '제품 풀네임 표기' },
+  { id: 'footer', name: '하단 브랜드 마무리', desc: 'FOR THE MOON 하단 고정' },
+];
+
+const ALL_ITEMS = [
+  { id: 'features', name: '핵심 특징 리스트', desc: '아이콘 + 제목 + 한 줄 설명 (3~5가지)' },
+  { id: 'size', name: '사이즈 / 스펙', desc: '치수, 용량, 수량 등 제품 스펙 정보' },
+  { id: 'colors', name: '색상 옵션', desc: '컬러명 + 색상 도트 시각화' },
+  { id: 'howto', name: '사용 방법', desc: '단계별 사용 안내 (세척, 사용 순서 등)' },
+  { id: 'prep', name: '사용 전 준비', desc: '활성화, 세팅, 첫 사용 전 주의사항' },
+  { id: 'storage', name: '보관 방법', desc: '건조·밀폐·냉장 등 보관 가이드' },
+  { id: 'wash', name: '세탁 / 세척 주의사항', desc: '세제 종류, 온도, 건조기 사용 여부 등' },
+  { id: 'fit', name: '착용감 / 사용감 안내', desc: '처음 사용 시 느낄 수 있는 점 (긍정적 톤으로)' },
+  { id: 'reorder', name: '재구매 혜택', desc: '교체 주기 안내 + 재구매 할인 쿠폰' },
+  { id: 'story', name: '브랜드 스토리 / 감사 인사', desc: '포더문 철학, 유기견 봉사 등 감성 문구' },
+  { id: 'caution', name: '주의사항', desc: '소재 특성, 알레르기 등 안전 안내' },
+  { id: 'qty', name: '구성품 안내', desc: '몇 쌍/개 포함인지, 세트 구성 표기' },
+];
+
+let state = {};
+ALL_ITEMS.forEach(i => state[i.id] = false);
+let lastAiIds = [];
+
+function getKey() { return localStorage.getItem('fordamoon_api_key') || ''; }
+
+function checkKey() {
+  const k = getKey();
+  const dot = document.getElementById('api-status');
+  const label = document.getElementById('api-label');
+  if (k && k.startsWith('sk-')) {
+    dot.classList.add('ok');
+    label.textContent = 'API 연결됨';
+  } else {
+    dot.classList.remove('ok');
+    label.textContent = 'API 키 없음';
+  }
+}
+
+function openModal() {
+  document.getElementById('api-input').value = getKey();
+  document.getElementById('modal-bg').classList.add('show');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('show'); }
+function saveKey() {
+  const val = document.getElementById('api-input').value.trim();
+  if (val) localStorage.setItem('fordamoon_api_key', val);
+  closeModal();
+  checkKey();
+}
+
+function renderFixed() {
+  const el = document.getElementById('fixed-items');
+  el.innerHTML = '';
+  FIXED.forEach(item => {
+    el.innerHTML += `
+      <div class="item fixed-item">
+        <div class="toggle locked"></div>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc}</div>
+        </div>
+        <span class="badge badge-fixed">고정</span>
+      </div>`;
+  });
+}
+
+function renderSelect() {
+  const el = document.getElementById('select-items');
+  el.innerHTML = '';
+  ALL_ITEMS.forEach(item => {
+    const on = state[item.id];
+    const isAi = lastAiIds.includes(item.id);
+    const badge = on
+      ? `<span class="badge ${isAi ? 'badge-ai' : 'badge-on'}">${isAi ? 'AI 추천' : '선택됨'}</span>`
+      : `<span class="badge badge-off">-</span>`;
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = `
+      <div class="toggle ${on ? 'on' : ''}"></div>
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-desc">${item.desc}</div>
+      </div>
+      ${badge}`;
+    div.onclick = () => {
+      state[item.id] = !state[item.id];
+      renderSelect();
+      renderResult();
+    };
+    el.appendChild(div);
+  });
+}
+
+function renderResult() {
+  const chips = document.getElementById('result-chips');
+  const title = document.getElementById('result-title');
+  const all = [
+    ...FIXED.map(f => ({ name: f.name, on: true })),
+    ...ALL_ITEMS.map(i => ({ name: i.name, on: state[i.id] }))
+  ];
+  const count = ALL_ITEMS.filter(i => state[i.id]).length + FIXED.length;
+  title.textContent = `선택된 항목 ${count}개`;
+  chips.innerHTML = all.map(a =>
+    `<span class="chip${a.on ? '' : ' off'}">${a.name}</span>`
+  ).join('');
+}
+
+async function runAI() {
+  const input = document.getElementById('product-input').value.trim();
+  if (!input) { alert('상품명을 먼저 입력해주세요.'); return; }
+
+  const key = getKey();
+  if (!key) { openModal(); return; }
+
+  const btn = document.getElementById('ai-btn');
+  btn.disabled = true;
+  btn.textContent = '분석 중...';
+
+  const bar = document.getElementById('progress');
+  const fill = document.getElementById('progress-fill');
+  bar.style.display = 'block';
+  let w = 0;
+  const interval = setInterval(() => { w = Math.min(w + 7, 88); fill.style.width = w + '%'; }, 200);
+
+  const itemList = ALL_ITEMS.map(i => `${i.id}: ${i.name} — ${i.desc}`).join('\n');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        system: '당신은 포더문(For the Moon) 브랜드의 상품설명서 기획 전문가입니다. 반려동물 용품과 생활용품을 판매하는 감성 브랜드예요. 상품명을 보고 종이 설명서에 어떤 항목이 필요한지 판단해주세요.',
+        messages: [{
+          role: 'user',
+          content: `상품명: "${input}"\n\n아래 항목 중 이 상품 설명서에 꼭 필요한 항목의 id만 콤마로 구분해 반환하세요. 설명 없이 id만요.\n\n${itemList}`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content?.[0]?.text || '';
+    const ids = text.split(',').map(s => s.trim().toLowerCase()).filter(id => ALL_ITEMS.find(i => i.id === id));
+
+    lastAiIds = ids;
+    ALL_ITEMS.forEach(i => state[i.id] = ids.includes(i.id));
+
+    const note = document.getElementById('ai-note');
+    note.textContent = `"${input}" 분석 완료 — ${ids.length}개 항목 추천됨. 아래에서 직접 수정할 수 있어요.`;
+    note.style.display = 'block';
+
+  } catch (e) {
+    alert('AI 추천 실패: ' + e.message);
+  }
+
+  clearInterval(interval);
+  fill.style.width = '100%';
+  setTimeout(() => { bar.style.display = 'none'; fill.style.width = '0%'; }, 400);
+  btn.disabled = false;
+  btn.textContent = 'AI 추천';
+
+  renderSelect();
+  renderResult();
+  document.getElementById('result-output').style.display = 'none';
+}
+
+async function generateDraft() {
+  const input = document.getElementById('product-input').value.trim();
+  if (!input) { alert('상품명을 먼저 입력해주세요.'); return; }
+
+  const key = getKey();
+  if (!key) { openModal(); return; }
+
+  const selected = ALL_ITEMS.filter(i => state[i.id]).map(i => i.name);
+  const fixed = FIXED.map(f => f.name);
+  const allSelected = [...fixed, ...selected];
+
+  const btn = document.querySelector('.export-btn');
+  btn.textContent = '생성 중...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: '당신은 포더문(For the Moon) 브랜드의 카피라이터입니다. 브랜드 슬로건은 "Better Days Together, 함께 더 나은 하루를". 따뜻하고 실용적인 말투로, 너무 딱딱하지 않게 씁니다. 종이 설명서에 들어갈 텍스트를 작성합니다.',
+        messages: [{
+          role: 'user',
+          content: `포더문 "${input}" 상품설명서 텍스트 초안을 작성해주세요.\n포함 항목: ${allSelected.join(', ')}\n\n각 항목을 구분해서 쓰되, 실제 설명서에 바로 쓸 수 있는 문장으로 작성해주세요. 수치나 구체적인 정보가 필요한 곳은 [예: ___] 형태로 빈칸 표시해주세요.`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const text = data.content?.[0]?.text || '';
+    document.getElementById('draft-text').textContent = text;
+    document.getElementById('result-output').style.display = 'block';
+    document.getElementById('result-output').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch (e) {
+    alert('초안 생성 실패: ' + e.message);
+  }
+
+  btn.textContent = '초안 생성';
+  btn.disabled = false;
+}
+
+function copyDraft() {
+  const text = document.getElementById('draft-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '복사됨';
+    setTimeout(() => btn.textContent = '복사', 1500);
+  });
+}
+
+checkKey();
+renderFixed();
+renderSelect();
+renderResult();
+</script>
+</body>
+</html>
